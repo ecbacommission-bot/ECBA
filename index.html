@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ECBA Slam Jam 2.7.0</title>
+    <title>ECBA Slam Jam 2.8.0</title>
     <link href="https://cdn.jsdelivr.net/npm/daisyui@4.7.2/dist/full.min.css" rel="stylesheet" type="text/css" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -146,7 +146,7 @@
                          class="w-32 h-32 drop-shadow-lg cursor-pointer transition-all hover:scale-110 active:scale-95"
                          alt="ECBA Logo">
                 </button>
-                <p class="text-[8px] opacity-20 font-mono mt-2 tracking-widest uppercase">v2.7.0</p>
+                <p class="text-[8px] opacity-20 font-mono mt-2 tracking-widest uppercase">v2.8.0</p>
             </div>
         </div>
 
@@ -353,6 +353,11 @@
                 5: { icon: '⚡', title: 'UNSTOPPABLE!', color: '#60a5fa', gif: "https://raw.githubusercontent.com/ecbacommission-bot/ECBA/8d77a1426dfe53237a6d473b0134436747d0c4f8/Generation_Lightning_Hoop_Effect.gif" },
                 6: { icon: '🌀', title: 'GODLIKE!', color: '#a855f7', gif: "https://raw.githubusercontent.com/ecbacommission-bot/ECBA/8d77a1426dfe53237a6d473b0134436747d0c4f8/Generation_Godlike_Hoop_Effect.gif" }
             };
+            // HAL 9000 easter egg: set HAL_MODE = false to roll back to normal celebrations.
+            const HAL_MODE = true, HAL_LEADER = 'dave waite';
+            const HAL_BASE = 'https://raw.githubusercontent.com/ecbacommission-bot/ECBA/main/';
+            const HAL_GIF = HAL_BASE + 'hal9000.gif';
+            const HAL_AUDIO = [HAL_BASE + 'dave-doing.mp3', HAL_BASE + 'dave-can%27tdo.mp3'];
             const TOOLTIPS = { "Praetorian": "Reached 150+ points.", "Centurion": "Reached 100+ points.", "Grim Reaper": "Personally skulled every other active player (Min 4 active players). Each skull must still be yours: scoring clears it, and another punisher takes it over.", "Punisher": "Top villain (Min 10 acts).", "The Punished": "Top victim (Min 10 pts).", "Juggernaut": "Streak of 15+.", "Godslayer": "Broke 3 Godlike streaks.", "Overachiever": "25+ points in a single day." };
 
             const fbApp = initializeApp({ apiKey: "AIzaSyAIVbirwYrXHTawV71ABWaF2yUZ1FvTb9g", authDomain: "ecba-slamjam.firebaseapp.com", databaseURL: "https://ecba-slamjam-default-rtdb.firebaseio.com", projectId: "ecba-slamjam" });
@@ -519,10 +524,13 @@
                 }
             };
             let seasonTimer, successTimer, overlayTimer, unsubscribeUsers, unsubscribeScores, overlayGeneration = 0;
-            const dismissOverlay = () => { ++overlayGeneration; clearTimeout(overlayTimer); overlay.value.show = false; };
-            const playAnim = url => {
+            let overlayAudio = null;
+            const stopAudio = () => { if (overlayAudio) { overlayAudio.pause(); overlayAudio = null; } };
+            const dismissOverlay = () => { ++overlayGeneration; clearTimeout(overlayTimer); stopAudio(); overlay.value.show = false; };
+            const playAnim = (url, sound) => {
                 const generation = ++overlayGeneration;
-                clearTimeout(overlayTimer); overlay.value = { show: true, gif: url };
+                clearTimeout(overlayTimer); stopAudio(); overlay.value = { show: true, gif: url };
+                if (sound && typeof Audio === 'function') { overlayAudio = new Audio(sound); overlayAudio.play()?.catch?.(() => {}); }
                 overlayTimer = setTimeout(() => { if (!disposed && generation === overlayGeneration) overlay.value.show = false; }, 5000);
             };
             // First snapshot is history, not a new event. Remember every observed key,
@@ -536,6 +544,10 @@
                 if (age < 0 || age >= 10000 || getCalendarDate(new Date(d.timestamp)).season !== processedSeason) return;
                 if (disposed) return;
                 if (submitting.value || showSuccess.value) { deferredCelebrations.add(id); return; }
+                const leader = monthly.value[0];
+                if (HAL_MODE && leader?.pts > 0 && leader.name.trim().toLowerCase() === HAL_LEADER) {
+                    playAnim(HAL_GIF, HAL_AUDIO[Math.floor(Math.random() * HAL_AUDIO.length)]); return;
+                }
                 if (d.points < 0) playAnim('https://raw.githubusercontent.com/ecbacommission-bot/ECBA/09928cdd2e2a676ac0ecd2054e01a941db8e1518/Generation_Punisher_Hoop_Effect.gif');
                 else if (shown.streak >= 2) playAnim(TIERS[Math.min(shown.streak, 6)].gif);
             };
@@ -618,7 +630,7 @@
                 disposed = true;
                 deferredCelebrations.clear();
                 showSuccess.value = false;
-                clearInterval(seasonTimer); clearTimeout(successTimer); clearTimeout(overlayTimer);
+                clearInterval(seasonTimer); clearTimeout(successTimer); clearTimeout(overlayTimer); stopAudio();
                 unsubscribeUsers?.();
                 unsubscribeScores?.();
                 document.removeEventListener('pointerdown', outsideClick);
