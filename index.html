@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ECBA Slam Jam 2.8.0</title>
+    <title>ECBA Slam Jam 2.9.0</title>
     <link href="https://cdn.jsdelivr.net/npm/daisyui@4.7.2/dist/full.min.css" rel="stylesheet" type="text/css" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -146,7 +146,7 @@
                          class="w-32 h-32 drop-shadow-lg cursor-pointer transition-all hover:scale-110 active:scale-95"
                          alt="ECBA Logo">
                 </button>
-                <p class="text-[8px] opacity-20 font-mono mt-2 tracking-widest uppercase">v2.8.0</p>
+                <p class="text-[8px] opacity-20 font-mono mt-2 tracking-widest uppercase">v2.9.0</p>
             </div>
         </div>
 
@@ -545,7 +545,7 @@
                 if (disposed) return;
                 if (submitting.value || showSuccess.value) { deferredCelebrations.add(id); return; }
                 const leader = monthly.value[0];
-                if (HAL_MODE && leader?.pts > 0 && leader.name.trim().toLowerCase() === HAL_LEADER) {
+                if (HAL_MODE && d.points > 0 && leader?.pts > 0 && leader.id === d.scorerId && leader.name.trim().toLowerCase() === HAL_LEADER) {
                     playAnim(HAL_GIF, HAL_AUDIO[Math.floor(Math.random() * HAL_AUDIO.length)]); return;
                 }
                 if (d.points < 0) playAnim('https://raw.githubusercontent.com/ecbacommission-bot/ECBA/09928cdd2e2a676ac0ecd2054e01a941db8e1518/Generation_Punisher_Hoop_Effect.gif');
