@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ECBA Slam Jam 2.7.0</title>
+    <title>ECBA Slam Jam 2.7.1</title>
     <link href="https://cdn.jsdelivr.net/npm/daisyui@4.7.2/dist/full.min.css" rel="stylesheet" type="text/css" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -146,7 +146,7 @@
                          class="w-32 h-32 drop-shadow-lg cursor-pointer transition-all hover:scale-110 active:scale-95"
                          alt="ECBA Logo">
                 </button>
-                <p class="text-[8px] opacity-20 font-mono mt-2 tracking-widest uppercase">v2.7.0</p>
+                <p class="text-[8px] opacity-20 font-mono mt-2 tracking-widest uppercase">v2.7.1</p>
             </div>
         </div>
 
@@ -205,8 +205,8 @@
                     </div>
 
                     <table v-show="view === 'lifetime'" id="panel-lifetime" role="tabpanel" aria-labelledby="tab-lifetime" tabindex="0" class="table table-zebra table-sm font-medium">
-                        <thead class="text-warning uppercase text-[10px] tracking-widest"><tr><th>Player</th><th class="text-right">All-Time Pts</th><th class="text-right">Most in One Day</th></tr></thead>
-                        <tbody><tr v-for="r in lifetime" :key="r.id" class="hover"><td class="font-black text-sm uppercase">{{ r.name }}</td><td class="text-right font-black text-warning text-lg tracking-tighter">{{ r.pts }}</td><td class="text-right font-black text-warning text-lg tracking-tighter">{{ r.dailyHigh }}</td></tr></tbody>
+                        <thead class="text-warning uppercase text-[10px] tracking-widest"><tr><th>Player</th><th class="text-right">All-Time Pts</th><th class="text-right">Most in One Day</th><th class="text-right">Best Season</th></tr></thead>
+                        <tbody><tr v-for="r in lifetime" :key="r.id" class="hover"><td class="font-black text-sm uppercase">{{ r.name }}</td><td class="text-right font-black text-warning text-lg tracking-tighter">{{ r.pts }}</td><td class="text-right font-black text-warning text-lg tracking-tighter">{{ r.dailyHigh }}</td><td class="text-right"><span class="block font-black text-warning text-lg tracking-tighter">{{ r.bestSeason ? r.bestSeason.pts : '—' }}</span><span v-if="r.bestSeason" class="block text-[10px] uppercase tracking-widest opacity-60">{{ r.bestSeason.label }}</span></td></tr></tbody>
                     </table>
 
                     <ul v-show="view === 'recent'" id="panel-recent" role="tabpanel" aria-labelledby="tab-recent" tabindex="0" class="p-4 space-y-2 max-h-[500px] overflow-y-auto">
@@ -505,7 +505,15 @@
                     return { id: uid, name: getName(uid), pts, lastChange: lastChange[uid] ?? null, title, isPR: pts > (hb[uid] || 0), isSkulled: lastAction[uid] === 'punished', justUpdated: uid === lastS, icon: replayMonth === targetSeason && globalCurP === uid ? TIERS[Math.min(globalCurS, 6)]?.icon : '' };
                 }).sort((a,b)=>b.pts-a.pts || (histOrder[targetSeason]?.[b.id] ?? -1) - (histOrder[targetSeason]?.[a.id] ?? -1));
 
-                lifetime.value = Object.entries(lTot).map(([uid, pts]) => ({ id: uid, name: getName(uid), pts, dailyHigh: Math.max(...Object.values(lifetimeDaily[uid] || {})) })).sort((a,b)=>b.pts-a.pts || lexical(a.id, b.id));
+                // Highest net season total; the earliest season wins ties.
+                const bestSeason = {};
+                Object.keys(hist).sort((a, b) => { const [ay, am] = a.split('-').map(Number), [by, bm] = b.split('-').map(Number); return ay - by || am - bm; }).forEach(mk => Object.entries(hist[mk]).forEach(([p, pts]) => {
+                    if (!bestSeason[p] || pts > bestSeason[p].pts) {
+                        const [y, m] = mk.split('-');
+                        bestSeason[p] = { monthKey: mk, pts, label: new Date(y, m).toLocaleString('default', { month: 'short', year: 'numeric' }) };
+                    }
+                }));
+                lifetime.value = Object.entries(lTot).map(([uid, pts]) => ({ id: uid, name: getName(uid), pts, dailyHigh: Math.max(...Object.values(lifetimeDaily[uid] || {})), bestSeason: bestSeason[uid] || null })).sort((a,b)=>b.pts-a.pts || lexical(a.id, b.id));
                 dailyTotals.value = lifetimeDaily;
                 const diags = {};
                 Object.entries(mTot).forEach(([uid]) => diags[uid] = { id: uid, name: getName(uid), pActs: pCnt[uid] || 0, vPts: vCnt[uid] || 0, streak: mStr[uid] || 0, dMax: Math.max(0, ...Object.values(dTot[uid] || {})) });
